@@ -43,6 +43,41 @@ export default async function OwnerDashboardPage({
     revalidatePath(`/m/${slug}`);
   }
 
+  async function addMenuItem(formData: FormData) {
+  "use server";
+  const name = String(formData.get("name") || "").trim();
+  const categoryName = String(formData.get("category") || "Menu Unggulan").trim();
+  const price = Math.max(0, Number(formData.get("price")) || 0);
+  const description = String(formData.get("description") || "").trim();
+
+  if (!name || !tenant) return;
+
+  let category = await prisma.menuCategory.findFirst({
+    where: { tenantId: tenant.id, name: categoryName },
+  });
+
+  if (!category) {
+    category = await prisma.menuCategory.create({
+      data: { tenantId: tenant.id, name: categoryName },
+    });
+  }
+
+  await prisma.menuItem.create({
+    data: {
+      tenantId: tenant.id,
+      categoryId: category.id,
+      name,
+      price,
+      description: description || null,
+      tags: ["Best Seller"],
+      isAvailable: true,
+    },
+  });
+
+  revalidatePath(`/dashboard/${slug}`);
+  revalidatePath(`/m/${slug}`);
+}
+
   return (
     <div className="min-h-screen bg-neutral-50 p-6">
       <div className="mx-auto max-w-4xl space-y-6">
